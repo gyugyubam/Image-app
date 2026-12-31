@@ -1,0 +1,1165 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>이미지 편집</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cg stroke='%23C96F87' stroke-width='1.3' stroke-linejoin='round'%3E%3Cpath fill='%23E58FA5' d='M3 26V7a2 2 0 0 1 2-2h7l3 4h12a2 2 0 0 1 2 2v15z'/%3E%3Cpath fill='%23F2B8C6' d='M3 14h26v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'/%3E%3C/g%3E%3Cpath stroke='%23fff' stroke-width='2.6' stroke-linecap='round' d='M16 16.5v8M12.5 18.5l7 4M19.5 18.5l-7 4'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --navy: #22303C; --muted: #4A5A67; --cream: #FFFBF3; --pink: #F2B8C6; --pink-soft: #FBE4E9;
+    --blue: #C9DAE4; --blue-soft: #DCE7ED; --yellow: #FFE08A; --red: #B3261E;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    padding: 30px 24px;
+    word-break: keep-all;
+    color: var(--navy);
+    font: 17px/1.6 "Noto Sans KR", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+    background: #F3EEE3;
+  }
+  .panel { max-width: 1000px; margin: 0 auto; overflow: clip; background: var(--cream); border: 2px solid var(--navy); border-radius: 16px; }
+  h1, h2, h3 { margin: 0; font-weight: 700; line-height: 1.35; }
+  h1 { font-size: 32px; }
+  h2 { font-size: 23px; }
+  button, input { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 3px solid #1F5FBF; outline-offset: 2px; }
+
+  header { padding: 22px 36px; }
+  .flower { color: #E58FA5; }
+  .lead { margin: 2px 0 0; }
+
+  /* 올리는 자리: 하늘색 줄무늬 위에 구멍 뚫린 흰 종이 */
+  .stripes { padding: 30px 36px; background: repeating-linear-gradient(90deg, var(--blue) 0 26px, var(--blue-soft) 26px 52px); border-top: 2px solid var(--navy); }
+  .paper { position: relative; padding: 14px 14px 14px 52px; background: #fff; }
+  .paper::before, .paper::after { content: ""; position: absolute; left: 18px; width: 16px; height: 16px; background: var(--blue); border-radius: 50%; }
+  .paper::before { top: 28%; }
+  .paper::after { bottom: 28%; }
+  #drop { padding: 30px 16px; text-align: center; border: 2px dashed var(--navy); }
+  #drop.over { background: var(--pink-soft); }
+  #drop p { margin: 12px 0 0; }
+  #drop .formats { margin-top: 2px; font-size: 15px; color: var(--muted); }
+  #pick, #apply { padding: 9px 26px; font-weight: 700; background: var(--pink); border: 2px solid var(--navy); border-radius: 99px; }
+  #pick { font-size: 19px; }
+  #pick:hover, #apply:hover:enabled { background: #F7CDD7; }
+  #apply:disabled { opacity: .6; cursor: default; }
+
+  /* 사이즈 변경 */
+  #resize { padding: 26px 36px; background: var(--pink-soft); border-top: 2px solid var(--navy); border-bottom: 2px solid var(--navy); }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 14px; }
+  .row label { font-weight: 700; }
+  #width { width: 130px; padding: 8px 12px; background: #fff; border: 2px solid var(--navy); border-radius: 6px; }
+  #quality { width: 260px; max-width: 100%; height: 28px; margin: 0; accent-color: var(--navy); cursor: pointer; }
+  #quality:disabled { opacity: .4; cursor: not-allowed; }
+  #qualityValue { min-width: 3.2em; font-weight: 700; }
+  #qualityHint { margin: 10px 0 0; }
+  #qualityHint:empty { display: none; }
+  .hint { font-size: 15px; color: var(--muted); }
+  #presets button { padding: 7px 18px; background: #fff; border: 2px solid var(--navy); border-radius: 99px; }
+  #presets button:hover { background: var(--blue-soft); }
+  #presets button[aria-pressed="true"] { color: #fff; background: var(--navy); }
+  #outputs { gap: 8px 20px; min-width: 0; margin: 14px 0 0; padding: 0; border: 0; }
+  #outputs legend { float: left; padding: 0; font-weight: 700; }
+  #outputs label { display: flex; align-items: center; gap: 7px; font-weight: 400; cursor: pointer; }
+  #outputs input { width: 19px; height: 19px; margin: 0; accent-color: var(--navy); cursor: pointer; }
+  #backgroundHint { margin: 10px 0 0; }
+  #backgroundHint:empty { display: none; }
+  #resizeMessage { flex-basis: 100%; margin: 0; font-weight: 700; color: var(--red); }
+  #enlarge { margin: 12px 0 0; }
+  #resizeMessage:empty, #enlarge:empty, #pending:empty, #total:empty { display: none; }
+  #total { flex-basis: 100%; margin: 0; font-weight: 700; line-height: 1.5; white-space: pre-line; }
+  #pending { margin: 0; }
+  .warn { width: fit-content; padding: 4px 12px; font-size: 16px; font-weight: 700; background: var(--yellow); border-radius: 4px; }
+
+  /* 이 사진 자르기: 고른 사진 한 장에만 적용된다 */
+  .crop { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-bottom: 14px; padding: 10px 14px; font-size: 15px; background: var(--yellow); border: 2px solid var(--navy); }
+  .crop h3 { font-size: 17px; }
+  .crop span, .crop label { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .crop input { width: 74px; padding: 3px 6px; background: #fff; border: 2px solid var(--navy); border-radius: 6px; }
+  .crop button { padding: 3px 10px; white-space: nowrap; background: #fff; border: 2px solid var(--navy); border-radius: 99px; }
+  .crop button:hover:enabled { background: var(--blue-soft); }
+  .crop button[aria-pressed="true"] { color: #fff; background: var(--navy); }
+  .crop #cropApply { font-weight: 700; background: var(--pink); }
+  .crop #cropApply:hover:enabled { background: #F7CDD7; }
+  #cropMessage { flex-basis: 100%; margin: 0; font-weight: 700; }
+  #cropMessage:empty { display: none; }
+  .stage { position: relative; width: min(100%, calc(var(--tall) * var(--ratio))); aspect-ratio: var(--ratio); overflow: hidden; user-select: none; }
+  .preview .stage img { height: 100%; }
+  #frame { position: absolute; border: 2px solid #fff; box-shadow: 0 0 0 9999px rgba(34, 48, 60, .55); cursor: move; touch-action: none; }
+  #frame.full { cursor: default; touch-action: auto; }
+  #frame button { position: absolute; width: 20px; height: 20px; padding: 0; background: var(--pink); border: 2px solid var(--navy); touch-action: none; }
+
+  /* 고른 이미지: 원본과 결과를 나란히 크게 보여 준다 */
+  .images { container-type: inline-size; padding: 24px 36px 34px; }
+  .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+  .side { min-width: 0; background: #fff; border: 2px solid var(--navy); }
+  .side h3 { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 12px; padding: 6px 14px; font-size: 19px; background: var(--pink); border-bottom: 2px solid var(--navy); }
+  .side + .side h3 { background: var(--blue); }
+  .side h3 span { font-size: 15px; font-weight: 500; }
+  .preview { --tall: clamp(200px, 32vh, 360px); display: grid; place-items: center; height: var(--tall); padding: 0 8px; overflow: hidden; font-size: 15px; text-align: center; color: var(--muted); background: #EEF1F3; }
+  .preview img { display: block; width: 100%; height: var(--tall); object-fit: contain; }
+  #viewerInfo { margin: 8px 0 18px; font-size: 15px; overflow-wrap: anywhere; }
+
+  /* 목록 제목, ZIP으로 모두 받기, 전체 삭제 */
+  .listhead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+  .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+  #zip, #clear { padding: 4px 18px; font-size: 16px; font-weight: 700; background: var(--pink); border: 2px solid var(--navy); border-radius: 99px; }
+  #clear { background: #fff; }
+  #clear:hover { background: var(--blue-soft); }
+  #zip:hover:enabled { background: #F7CDD7; }
+  #zip:disabled { opacity: .6; cursor: default; }
+  #zipMessage { margin: 0; font-size: 15px; font-weight: 700; }
+  #zipMessage:empty { display: none; }
+
+  /* 올린 이미지 목록: 이미지마다 한 줄 */
+  #table { width: 100%; margin-top: 10px; border-collapse: collapse; font-size: 15px; line-height: 1.5; background: #fff; border: 2px solid var(--navy); }
+  #table th { padding: 7px 10px; font-weight: 700; text-align: left; white-space: nowrap; background: var(--blue); border-bottom: 2px solid var(--navy); }
+  #table td { padding: 11px 10px; vertical-align: middle; border-bottom: 1px solid #D3DDE3; }
+  .item:not(.bad) { cursor: pointer; }
+  .item:not(.bad):hover { background: #F3F7F9; }
+  .item.on, .item.on:hover { background: var(--blue-soft); }
+  .thumb { width: 64px; }
+  .thumb img, .thumb span { display: block; width: 44px; height: 44px; object-fit: contain; background: #EEF1F3; }
+  .name { min-width: 130px; overflow-wrap: anywhere; }
+  .name button { padding: 0; text-align: left; background: none; border: 0; }
+  .on .name button { font-weight: 700; }
+  .before, .after { white-space: nowrap; }
+  .item small { display: block; font-size: 14px; color: var(--muted); }
+  .item small b { margin-left: 4px; color: var(--navy); }
+  .item small .smaller { color: #1E6B3A; }
+  .state { min-width: 120px; }
+  .state p { margin: 0; }
+  .item .warn { margin-top: 4px; padding: 1px 8px; font-size: 13px; }
+  .item .error { font-weight: 700; color: var(--red); }
+  .download { padding: 4px 14px; font-weight: 700; white-space: nowrap; background: var(--pink); border: 2px solid var(--navy); border-radius: 99px; }
+  .download:hover:enabled { background: #F7CDD7; }
+  .download:disabled { color: var(--muted); background: #E6EAED; border-color: #9AA7B1; cursor: not-allowed; }
+  .remove { display: grid; place-items: center; width: 30px; height: 30px; padding: 0; font-size: 19px; line-height: 1; background: #fff; border: 2px solid var(--navy); border-radius: 50%; }
+  .remove:hover { background: var(--pink); }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+  /* 표가 들어가기 좁으면 이미지마다 작은 카드로 바꾼다 */
+  @container (max-width: 699px) {
+    #table, #list { display: block; }
+    #table { background: none; border: 0; }
+    #table thead { display: none; }
+    .item { display: grid; grid-template-columns: 44px minmax(0, 1fr) minmax(0, 1fr) 30px; grid-template-areas: "thumb name name close" "before before after after" "state state state state" "save save save save"; gap: 10px 12px; align-items: start; margin-bottom: 10px; padding: 12px; background: #fff; border: 2px solid var(--navy); }
+    #table td { padding: 0; border: 0; }
+    .thumb { grid-area: thumb; width: auto; }
+    .name { grid-area: name; align-self: center; }
+    .before { grid-area: before; }
+    .after { grid-area: after; }
+    .state { grid-area: state; }
+    .save { grid-area: save; }
+    .close { grid-area: close; }
+    .before::before, .after::before { content: attr(data-label); display: block; font-size: 14px; font-weight: 700; }
+    .save.none { display: none; }
+  }
+
+  /* 화면 전체가 스크롤될 때만 쓰는 맨 위로 버튼 */
+  #top { position: fixed; right: 12px; bottom: 12px; z-index: 5; width: 44px; height: 44px; padding: 0; font-size: 22px; font-weight: 700; line-height: 1; background: var(--pink); border: 2px solid var(--navy); border-radius: 50%; }
+  #top:hover { background: #F7CDD7; }
+
+  footer { padding: 14px 36px; font-size: 15px; text-align: center; background: var(--blue-soft); border-top: 2px solid var(--navy); }
+  footer a { color: inherit; font-weight: 700; }
+
+  /* 넓은 화면: 왼쪽은 설정, 오른쪽은 이미지. 아무것도 고정하지 않고 화면 전체가 스크롤된다 */
+  @media (min-width: 1100px) {
+    body { padding: 24px 20px; }
+    .panel { max-width: 1500px; }
+    header { padding: 16px 28px; }
+    .work { display: grid; grid-template-columns: max(430px, 33.3%) minmax(0, 1fr); border-top: 2px solid var(--navy); }
+    .left { background: var(--pink-soft); border-right: 2px solid var(--navy); }
+    .stripes { padding: 14px 24px; border-top: 0; }
+    .paper { padding: 8px 8px 8px 40px; }
+    .paper::before, .paper::after { left: 12px; }
+    #drop { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: clamp(220px, 13.5vw, 270px); padding: 12px; }
+    #drop p { margin-top: 12px; }
+    #drop .formats { margin-top: 0; }
+    #pick { padding: 10px 32px; font-size: 20px; }
+    #resize { padding: 16px 24px 0; border-bottom: 0; }
+    .row { gap: 8px; margin-top: 10px; }
+    #presets button { padding: 4px 12px; font-size: 15px; }
+    #width { padding: 5px 12px; }
+    #quality { width: 230px; }
+    #outputs { gap: 6px 12px; margin-top: 10px; }
+    #outputs label { gap: 5px; }
+    .hint { font-size: 14px; }
+    #resize .warn { font-size: 15px; }
+    .action { margin: 14px -24px 0; padding: 10px 24px 12px; background: var(--pink-soft); border-top: 2px solid var(--navy); }
+    .action #apply { flex: none; }
+    .action #pending { flex: 1; min-width: 0; line-height: 1.4; }
+    .images { min-height: 560px; padding: 20px 28px 30px; }
+  }
+  /* 노트북: 올리는 칸이 좁아지지 않게 왼쪽을 조금 더 넓게 둔다 */
+  @media (min-width: 1340px) { .work { grid-template-columns: max(500px, 33.3%) minmax(0, 1fr); } }
+  /* 낮은 노트북 화면: 아래 설정이 덜 밀리게 올리는 칸을 조금 낮춘다 */
+  @media (min-width: 1100px) and (max-height: 820px) {
+    #drop { min-height: 160px; }
+    #drop p { margin-top: 8px; }
+  }
+  /* 넓고 높은 화면: 스크롤 없이 한눈에 들어오게 고정하고, 목록만 안에서 스크롤한다 */
+  @media (min-width: 1340px) and (min-height: 880px) {
+    body { height: 100vh; min-height: 0; padding: 12px 20px; overflow: hidden; }
+    .panel { display: flex; flex-direction: column; height: 100%; }
+    header { display: flex; align-items: baseline; gap: 18px; padding: 7px 28px; }
+    h1 { font-size: 28px; }
+    .lead { margin: 0; }
+    .work { flex: 1; grid-template-rows: minmax(0, 1fr); min-height: 0; }
+    .left { min-height: 0; }
+    .controls { display: flex; flex-direction: column; height: 100%; overflow-y: auto; }
+    .stripes { flex: none; }
+    #drop { min-height: 0; height: clamp(110px, calc(100vh - 760px), 260px); }
+    #drop p { margin-top: 8px; }
+    #drop .formats { margin-top: 0; }
+    #pick { padding: 6px 28px; font-size: 19px; }
+    #resize { display: flex; flex: 1 0 auto; flex-direction: column; padding-top: 12px; }
+    .action { margin-top: auto; }
+    #enlarge { margin-bottom: 12px; }
+    .images { --tall: clamp(180px, calc(100vh - 640px), 420px); display: flex; flex-direction: column; min-height: 0; padding: 14px 28px; overflow-y: auto; }
+    .preview { --tall: inherit; }
+    #viewer, .listhead { flex: none; }
+    .crop { margin-bottom: 10px; padding: 8px 14px; }
+    #viewerInfo { margin: 5px 0 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    /* 제목 줄과 네 장이 보이는 높이 */
+    .listbox { flex: 0 1 auto; min-height: 150px; max-height: 266px; margin-top: 8px; overflow: hidden auto; background: #fff; border: 2px solid var(--navy); }
+    .listbox:has(#table[hidden]) { display: none; }
+    #table { margin: 0; border: 0; }
+    #table th { position: sticky; top: 0; z-index: 1; padding: 5px 10px; border: 0; box-shadow: inset 0 -2px var(--navy); }
+    #table td { padding: 5px 10px; }
+    #table tr:last-child td { border-bottom: 0; }
+    footer { padding: 4px 28px; }
+    #top { display: none; }
+  }
+  /* 자르기 칸이 한 줄 더 길어지는 너비에서는 그만큼 미리보기를 줄인다 */
+  @media (min-width: 1340px) and (max-width: 1480px) and (min-height: 880px) { .images { --tall: clamp(170px, calc(100vh - 670px), 420px); } }
+  @media (max-width: 640px) {
+    body { padding: 12px 10px; }
+    header, .stripes, #resize, .images, footer { padding-left: 16px; padding-right: 16px; }
+    .pair { gap: 10px; }
+    .side h3 { flex-direction: column; padding: 6px 10px; }
+    .side h3 span { min-height: 1.35em; }
+    .preview { --tall: 200px; }
+    /* 자를 때는 틀을 끌기 쉽게 원본과 결과를 위아래로 크게 놓는다 */
+    .pair.editing { grid-template-columns: minmax(0, 1fr); }
+    .pair.editing .side:first-child .preview { --tall: 300px; }
+    .pair.editing .side h3 { flex-direction: row; }
+  }
+</style>
+</head>
+<body>
+<main class="panel">
+  <header>
+    <h1><span class="flower" aria-hidden="true">✱</span> 이미지 편집</h1>
+    <p class="lead">상품 이미지와 광고 배너를 올려 주세요.</p>
+  </header>
+
+  <div class="work">
+  <div class="left"><div class="controls">
+  <div class="stripes">
+    <div class="paper">
+      <div id="drop">
+        <button type="button" id="pick">이미지 올리기</button>
+        <input type="file" id="file" multiple hidden>
+        <p>또는 이곳에 이미지를 끌어다 놓으세요</p>
+        <p class="formats" id="formats"></p>
+      </div>
+    </div>
+  </div>
+
+  <form id="resize" novalidate>
+    <h2>사이즈, 용량, 형식 바꾸기</h2>
+    <div class="row" id="presets"></div>
+    <div class="row">
+      <label for="width">가로 크기(px)</label>
+      <input type="number" id="width" min="1" step="1" inputmode="numeric" aria-describedby="heightHint resizeMessage">
+      <span class="hint" id="heightHint">세로는 원래 비율대로 자동으로 맞춰요. 비워 두면 원본 크기 그대로예요</span>
+    </div>
+    <div class="row">
+      <label for="quality">품질</label>
+      <input type="range" id="quality" step="1" aria-describedby="qualityHint">
+      <output id="qualityValue" for="quality"></output>
+      <span class="hint">낮출수록 용량이 줄고 화질도 낮아져요</span>
+    </div>
+    <p class="warn" id="qualityHint" aria-live="polite"></p>
+    <fieldset class="row" id="outputs"><legend>저장 형식</legend></fieldset>
+    <p class="warn" id="backgroundHint" aria-live="polite"></p>
+    <p class="warn" id="enlarge" aria-live="polite"></p>
+    <div class="row action">
+      <button type="submit" id="apply">모두 적용하기</button>
+      <p class="warn" id="pending" aria-live="polite"></p>
+      <p id="resizeMessage" aria-live="polite"></p>
+      <p id="total" aria-live="polite"></p>
+    </div>
+  </form>
+  </div></div>
+
+  <section class="images">
+    <div id="viewer" hidden>
+      <div class="crop" role="group" aria-labelledby="cropTitle">
+        <h3 id="cropTitle">이 사진 자르기</h3>
+        <span id="cropEdit">
+          <span id="ratios"></span>
+          <label>가로 <input type="number" id="cropWidth" step="1" inputmode="numeric" aria-describedby="cropMessage"></label>
+          <label>세로 <input type="number" id="cropHeight" step="1" inputmode="numeric" aria-describedby="cropMessage"></label>
+          <button type="button" id="cropReset">처음으로</button>
+          <button type="button" id="cropApply">자르기 적용</button>
+        </span>
+        <span id="cropDone"><b id="cropSize"></b> <button type="button" id="cropAgain">다시 자르기</button></span>
+        <button type="button" id="cropCancel">자르기 취소</button>
+        <p id="cropMessage" aria-live="polite"></p>
+      </div>
+      <div class="pair" id="pair">
+        <section class="side"><h3><b id="beforeTitle">원본</b> <span id="beforeSize"></span></h3><div class="preview" id="beforePreview"></div></section>
+        <section class="side"><h3>결과 <span id="afterSize"></span></h3><div class="preview" id="afterPreview"></div></section>
+      </div>
+      <p id="viewerInfo"></p>
+    </div>
+    <div class="listhead">
+      <h2 id="count" aria-live="polite"></h2>
+      <div class="tools">
+        <p id="zipMessage" aria-live="polite"></p>
+        <button type="button" id="zip" hidden>ZIP으로 모두 받기</button>
+        <button type="button" id="clear" hidden>전체 삭제</button>
+      </div>
+    </div>
+    <div class="listbox">
+    <table id="table" hidden>
+      <thead><tr><th>사진</th><th>이름</th><th>원본</th><th>결과</th><th>상태</th><th>저장</th><th><span class="sr">삭제</span></th></tr></thead>
+      <tbody id="list"></tbody>
+    </table>
+    </div>
+  </section>
+  </div>
+
+  <footer>이 앱은 <a href="https://github.com/fengyuanchen/compressorjs" target="_blank" rel="noopener noreferrer">Compressor.js</a>(MIT 라이선스)와 <a href="https://github.com/Stuk/jszip" target="_blank" rel="noopener noreferrer">JSZip</a>(MIT 라이선스)을 사용합니다.</footer>
+</main>
+<button type="button" id="top" title="맨 위로" aria-label="맨 위로" hidden>↑</button>
+
+<script src="lib/compressorjs/compressor.min.js"></script>
+<script src="lib/jszip/jszip.min.js"></script>
+<script src="rules.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const formatNames = Object.values(RULES.formats).join(", ");
+const entries = []; // 올린 이미지: 원본 파일과 화면 자리를 함께 기억한다
+let run = null; // 마지막 [모두 적용하기]: 대상 이미지, 처리가 끝난 이미지, 처리하는 중인지, 누른 날짜
+let selected = null; // 위쪽에 크게 보여 주는 이미지
+let chosen = false; // 사용자가 직접 골랐는지. 아니면 목록의 첫 이미지를 보여 준다
+
+function sizeText(bytes) {
+  const kb = bytes / 1024;
+  if (kb > RULES.maxKB) return (kb / 1024).toFixed(1) + " MB";
+  return Math.max(1, Math.round(kb)).toLocaleString("ko-KR") + " KB";
+}
+
+function updateCount() {
+  const count = $("list").querySelectorAll(".item:not(.bad)").length;
+  $("count").textContent = count ? `올린 이미지 ${count}장` : "아직 올린 이미지가 없어요";
+  $("table").hidden = $("clear").hidden = !$("list").rows.length;
+}
+
+// 파일 이름은 믿을 수 없는 글자라서 항상 textContent로 넣는다
+function addCell(row, name, label = "") {
+  const cell = document.createElement("td");
+  cell.className = name;
+  cell.dataset.label = label; // 좁은 화면의 카드에서 제목으로 쓴다
+  row.append(cell);
+  return cell;
+}
+
+function addNote(cell, text, name = "") {
+  const note = document.createElement("p");
+  note.className = name;
+  note.textContent = text;
+  cell.append(note);
+  return note;
+}
+
+// 목록의 원본, 결과 칸: 윗줄은 사이즈, 아랫줄은 용량
+function fillSize(cell, image, bytes) {
+  const small = document.createElement("small");
+  small.textContent = sizeText(bytes);
+  cell.textContent = `${image.naturalWidth} × ${image.naturalHeight}`;
+  cell.append(small);
+  return small;
+}
+
+function showError(entry, text) {
+  const { item, cells, file } = entry;
+  item.classList.add("bad");
+  cells.thumb.replaceChildren(document.createElement("span"));
+  cells.name.textContent = file.name;
+  cells.before.textContent = "-";
+  cells.state.textContent = "";
+  addNote(cells.state, text, "error");
+}
+
+// ---- 위쪽 큰 미리보기 ----
+
+function showPreview(box, sizeBox, image, alt, emptyText) {
+  sizeBox.textContent = image ? `${image.naturalWidth} × ${image.naturalHeight}` : "";
+  if (!image) {
+    box.textContent = emptyText;
+    return;
+  }
+  if (box.firstChild?.src === image.src) return; // 같은 그림이면 깜박이지 않게 그대로 둔다
+  const view = image.cloneNode();
+  view.alt = alt;
+  box.replaceChildren(view);
+}
+
+function showSelected() {
+  $("viewer").hidden = !selected;
+  const { file, image, crop, cropImage, resultImage, resultSize, resultType, failed } = selected || {};
+  if (selected && isEditing(selected)) showStage();
+  else showPreview($("beforePreview"), $("beforeSize"), cropImage || image, `${file?.name} ${crop ? "자른 사진" : "원본"} 미리보기`, "");
+  showPreview($("afterPreview"), $("afterSize"), resultImage, `${file?.name} 결과 미리보기`,
+    failed ? "미리보기 없음" : "[모두 적용하기]를 누르면 결과가 여기에 나와요");
+  if (!selected) return;
+  showCrop();
+  const from = RULES.formats[file.type];
+  const to = RULES.formats[resultType];
+  const size = resultImage ? `${sizeText(file.size)} → ${sizeText(resultSize)} (${compareSize(file.size, resultSize).text})` : sizeText(file.size);
+  $("viewerInfo").textContent = `${file.name} · 용량 ${size} · 형식 ${resultImage && to !== from ? `${from} → ${to}` : from}${crop ? ` · 자르기 ${crop.w} × ${crop.h}` : ""}`;
+}
+
+function select(entry) {
+  for (const { item, pick } of entries) {
+    const on = item === entry?.item;
+    item.classList.toggle("on", on);
+    pick.setAttribute("aria-pressed", on);
+  }
+  selected = entry;
+  showSelected();
+}
+
+// 고른 이미지를 지웠을 때 대신 보여 줄 이미지: 다음 것, 없으면 앞의 것
+function findNeighbor(item) {
+  const rows = [...$("list").rows];
+  const index = rows.indexOf(item);
+  const order = [...rows.slice(index + 1), ...rows.slice(0, index).reverse()];
+  const row = order.find(row => entries.some(entry => entry.item === row));
+  return entries.find(entry => entry.item === row) || null;
+}
+
+// ---- 이 사진 자르기 ----
+// frame은 끌고 있는 틀, crop은 [자르기 적용]을 누른 틀. 둘 다 원본 픽셀 기준이다
+
+const stage = document.createElement("div");
+const frameBox = document.createElement("div");
+stage.className = "stage";
+frameBox.id = "frame";
+frameBox.tabIndex = 0;
+frameBox.setAttribute("role", "group");
+frameBox.setAttribute("aria-label", "남길 부분. 화살표 키로 옮겨요");
+
+const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
+const fullFrame = ({ image }) => ({ x: 0, y: 0, w: image.naturalWidth, h: image.naturalHeight });
+const frameKey = ({ x, y, w, h }) => [x, y, w, h].join();
+const isFull = entry => frameKey(entry.frame) === frameKey(fullFrame(entry));
+const isEditing = entry => !entry.crop || entry.editing;
+
+// 비율과 남은 자리에 맞춘 틀의 크기. 비율이 있으면 가로를 기준으로 세로를 정한다
+function fitFrame(w, h, maxWidth, maxHeight, ratio) {
+  const min = RULES.crop.min;
+  if (!ratio) return { w: clamp(w, Math.min(min, maxWidth), maxWidth), h: clamp(h, Math.min(min, maxHeight), maxHeight) };
+  const most = Math.min(maxWidth, maxHeight * ratio);
+  const width = clamp(w, Math.min(most, Math.max(min, min * ratio)), most);
+  return { w: width, h: width / ratio };
+}
+
+function setFrame(entry, { x, y, w, h }) {
+  const full = fullFrame(entry);
+  const width = Math.round(w);
+  const height = Math.round(h);
+  entry.frame = { x: clamp(Math.round(x), 0, full.w - width), y: clamp(Math.round(y), 0, full.h - height), w: width, h: height };
+  showCrop();
+}
+
+// 가운데를 그대로 두고 틀의 크기를 바꾼다
+function sizeFrame(entry, w, h) {
+  const { frame, ratio } = entry;
+  const full = fullFrame(entry);
+  const size = fitFrame(w, h, full.w, full.h, ratio);
+  setFrame(entry, { x: frame.x + (frame.w - size.w) / 2, y: frame.y + (frame.h - size.h) / 2, ...size });
+}
+
+// 한 모서리를 옮긴다. 맞은편 모서리는 제자리에 둔다
+function moveCorner(entry, start, right, down, dx, dy) {
+  const { ratio } = entry;
+  const full = fullFrame(entry);
+  const fixedX = right ? start.x : start.x + start.w;
+  const fixedY = down ? start.y : start.y + start.h;
+  let w = start.w + (right ? dx : -dx);
+  const h = start.h + (down ? dy : -dy);
+  if (ratio) w = Math.abs(dx) >= Math.abs(dy) * ratio ? w : h * ratio; // 더 많이 끈 쪽을 따른다
+  const size = fitFrame(w, h, right ? full.w - fixedX : fixedX, down ? full.h - fixedY : fixedY, ratio);
+  setFrame(entry, { x: right ? fixedX : fixedX - size.w, y: down ? fixedY : fixedY - size.h, ...size });
+}
+
+// 마우스나 손가락으로 끈 거리를 원본 픽셀로 바꿔 알려 주고, 화살표 키도 같은 일을 하게 한다
+function makeDraggable(box, move) {
+  box.addEventListener("pointerdown", event => {
+    if (event.button) return;
+    event.stopPropagation();
+    box.setPointerCapture(event.pointerId); // 틀 밖으로 나가도 계속 끌리게
+    const entry = selected;
+    const start = entry.frame;
+    const scale = entry.image.naturalWidth / stage.getBoundingClientRect().width;
+    const drag = now => {
+      if (selected === entry) move(entry, start, (now.clientX - event.clientX) * scale, (now.clientY - event.clientY) * scale);
+    };
+    const stop = () => {
+      box.removeEventListener("pointermove", drag);
+      for (const name of ["pointerup", "pointercancel"]) box.removeEventListener(name, stop);
+    };
+    box.addEventListener("pointermove", drag);
+    for (const name of ["pointerup", "pointercancel"]) box.addEventListener(name, stop);
+  });
+  box.addEventListener("keydown", event => {
+    const way = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
+    if (!way || event.target !== box) return;
+    event.preventDefault();
+    const step = Math.max(1, Math.round(selected.image.naturalWidth / 100));
+    move(selected, selected.frame, way[0] * step, way[1] * step);
+  });
+}
+
+makeDraggable(frameBox, (entry, start, dx, dy) => setFrame(entry, { ...start, x: start.x + dx, y: start.y + dy }));
+for (const [right, down, name] of [[false, false, "왼쪽 위"], [true, false, "오른쪽 위"], [false, true, "왼쪽 아래"], [true, true, "오른쪽 아래"]]) {
+  const corner = document.createElement("button");
+  corner.type = "button";
+  corner.setAttribute("aria-label", `${name} 모서리. 끌거나 화살표 키로 크기를 바꿔요`);
+  corner.style[right ? "right" : "left"] = "-2px";
+  corner.style[down ? "bottom" : "top"] = "-2px";
+  corner.style.cursor = right === down ? "nwse-resize" : "nesw-resize";
+  makeDraggable(corner, (entry, start, dx, dy) => moveCorner(entry, start, right, down, dx, dy));
+  frameBox.append(corner);
+}
+
+function showStage() {
+  const { file, image } = selected;
+  if (stage.firstChild?.src !== image.src) {
+    const view = image.cloneNode();
+    view.alt = `${file.name} 원본 미리보기`;
+    view.draggable = false;
+    stage.replaceChildren(view, frameBox);
+    stage.style.setProperty("--ratio", image.naturalWidth / image.naturalHeight);
+  }
+  if ($("beforePreview").firstChild !== stage) $("beforePreview").replaceChildren(stage);
+  $("beforeSize").textContent = `${image.naturalWidth} × ${image.naturalHeight}`;
+}
+
+// 고른 사진의 틀과 자르기 칸을 지금 상태에 맞춘다
+function showCrop(message = "") {
+  const { frame, crop, ratio } = selected;
+  const full = fullFrame(selected);
+  const editing = isEditing(selected);
+  $("beforeTitle").textContent = editing ? "원본" : "자른 사진";
+  $("pair").classList.toggle("editing", editing);
+  $("cropEdit").hidden = !editing;
+  $("cropDone").hidden = editing;
+  $("cropCancel").hidden = !crop;
+  $("cropSize").textContent = crop ? `자른 크기 ${crop.w} × ${crop.h}` : "";
+  $("cropWidth").value = frame.w;
+  $("cropHeight").value = frame.h;
+  for (const button of $("ratios").children) button.setAttribute("aria-pressed", Number(button.dataset.ratio) === ratio);
+  frameBox.classList.toggle("full", isFull(selected));
+  Object.assign(frameBox.style, {
+    left: `${frame.x / full.w * 100}%`, top: `${frame.y / full.h * 100}%`,
+    width: `${frame.w / full.w * 100}%`, height: `${frame.h / full.h * 100}%`,
+  });
+  // 끌기 시작할 때 화면이 밀리지 않게, 자르기 전에는 언제나 한 줄을 보여 준다
+  const changed = editing && frameKey(frame) !== frameKey(crop || full);
+  $("cropMessage").textContent = message || (changed ? "틀을 다 맞췄으면 [자르기 적용]을 눌러 주세요. 누르기 전에는 잘리지 않아요" : editing ? "자르려면 원본 위의 분홍 모서리를 끌어 주세요" : "");
+}
+
+// 자른 부분을 화질 손실이 없는 PNG로 만들어 둔다. 압축은 [모두 적용하기]에서 한 번만 한다
+function cutImage(image, { x, y, w, h }) {
+  return new Promise((resolve, reject) => {
+    const canvas = document.createElement("canvas");
+    canvas.width = w;
+    canvas.height = h;
+    canvas.getContext("2d").drawImage(image, x, y, w, h, 0, 0, w, h);
+    canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("자르지 못함")), "image/png");
+  });
+}
+
+function setCrop(entry, crop, blob, image) {
+  if (entry.cropImage) URL.revokeObjectURL(entry.cropImage.src);
+  entry.crop = crop;
+  entry.cropBlob = blob;
+  entry.cropImage = image;
+  entry.editing = false;
+  entry.width = crop ? crop.w : entry.image.naturalWidth;
+  fillSize(entry.cells.before, entry.image, entry.file.size);
+  if (crop) {
+    const note = document.createElement("small");
+    note.textContent = `자르기 ${crop.w} × ${crop.h}`;
+    entry.cells.before.append(note);
+  }
+  if (selected === entry) showSelected();
+  updateEnlarge();
+  updatePending();
+}
+
+function cancelCrop(entry) {
+  entry.frame = fullFrame(entry);
+  entry.ratio = 0;
+  setCrop(entry, null, null, null);
+}
+
+$("cropApply").onclick = async () => {
+  const entry = selected;
+  if (isFull(entry)) {
+    if (entry.crop) cancelCrop(entry);
+    else showCrop("먼저 원본 위의 분홍 모서리를 끌어 남길 부분을 정해 주세요");
+    return;
+  }
+  const crop = { ...entry.frame };
+  let url = "";
+  $("cropApply").disabled = true;
+  try {
+    const blob = await cutImage(entry.image, crop);
+    url = URL.createObjectURL(blob);
+    const image = await loadImage(url);
+    if (entries.includes(entry)) setCrop(entry, crop, blob, image);
+    else URL.revokeObjectURL(url); // 자르는 동안 지운 이미지
+  } catch {
+    if (url) URL.revokeObjectURL(url);
+    if (selected === entry) showCrop("사진을 자르지 못했어요. 더 작은 사진으로 올려 주세요");
+  }
+  $("cropApply").disabled = false;
+};
+$("cropAgain").onclick = () => {
+  selected.frame = { ...selected.crop };
+  selected.editing = true;
+  showSelected();
+};
+$("cropCancel").onclick = () => cancelCrop(selected);
+$("cropReset").onclick = () => {
+  selected.ratio = 0;
+  setFrame(selected, fullFrame(selected));
+};
+for (const { name, ratio } of RULES.crop.ratios) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.dataset.ratio = ratio;
+  button.textContent = name;
+  button.onclick = () => {
+    selected.ratio = ratio;
+    sizeFrame(selected, selected.frame.w, selected.frame.h);
+  };
+  $("ratios").append(button);
+}
+for (const [id, side, name] of [["cropWidth", "w", "가로"], ["cropHeight", "h", "세로"]]) {
+  $(id).onchange = () => {
+    const value = Number($(id).value);
+    const max = fullFrame(selected)[side];
+    const min = Math.min(RULES.crop.min, max);
+    if (!Number.isInteger(value) || value < min || value > max) {
+      showCrop(`${name}는 ${min}부터 ${max}까지의 숫자로 적어 주세요`);
+      return;
+    }
+    const { frame, ratio } = selected;
+    if (side === "w") sizeFrame(selected, value, frame.h);
+    else sizeFrame(selected, ratio ? value * ratio : frame.w, value);
+  };
+}
+
+function addFile(file) {
+  const item = document.createElement("tr");
+  item.className = "item";
+  const cells = {
+    thumb: addCell(item, "thumb"),
+    name: addCell(item, "name"),
+    before: addCell(item, "before", "원본"),
+    after: addCell(item, "after", "결과"),
+    state: addCell(item, "state"),
+    save: addCell(item, "save none"),
+  };
+  const remove = document.createElement("button");
+  remove.type = "button";
+  remove.className = "remove";
+  remove.textContent = "×";
+  remove.title = "삭제";
+  remove.setAttribute("aria-label", `${file.name} 삭제`);
+  addCell(item, "close").append(remove);
+  cells.after.textContent = "-";
+  cells.save.textContent = "-";
+  $("list").append(item);
+
+  let url = "";
+  const pick = document.createElement("button");
+  const entry = { file, item, cells, pick, image: null, width: 0, frame: null, ratio: 0, crop: null, cropBlob: null, cropImage: null, editing: false, resultImage: null, resultUrl: "", resultBlob: null, resultName: "", resultSize: 0, resultType: "", failed: false, applied: "", stale: null, download: null };
+  remove.onclick = () => {
+    const next = selected === entry ? findNeighbor(item) : selected;
+    const index = entries.indexOf(entry);
+    if (index >= 0) entries.splice(index, 1);
+    if (selected === entry) {
+      chosen = false;
+      select(next);
+    }
+    if (url) URL.revokeObjectURL(url);
+    if (entry.cropImage) URL.revokeObjectURL(entry.cropImage.src);
+    clearResult(entry);
+    item.remove();
+    updateEnlarge();
+    updateOutput();
+    updateTotal();
+    updateCount();
+  };
+
+  const format = RULES.formats[file.type];
+  if (!format) {
+    const reason = file.type.startsWith("image/") ? "지원하지 않는 형식이에요." : "이미지 파일이 아니에요.";
+    showError(entry, `${reason} ${formatNames}만 올려 주세요.`);
+    return;
+  }
+
+  pick.type = "button";
+  pick.textContent = file.name;
+  pick.title = "크게 보기";
+  pick.setAttribute("aria-pressed", "false");
+  cells.name.append(pick);
+  cells.before.textContent = "확인 중";
+
+  url = URL.createObjectURL(file);
+  const image = new Image();
+  image.alt = "";
+  image.onload = () => {
+    if (!item.isConnected) return;
+    fillSize(cells.before, image, file.size);
+    addNote(cells.state, "대기");
+    entry.image = image;
+    entry.width = image.naturalWidth;
+    entry.frame = fullFrame(entry);
+    entries.push(entry); // 제대로 열린 이미지만 사이즈를 바꿀 수 있다
+    item.onclick = event => {
+      const button = event.target.closest("button");
+      if (button && button !== pick) return; // 다운로드와 삭제 버튼은 고르기가 아니다
+      chosen = true;
+      select(entry);
+    };
+    const earlier = selected && item.compareDocumentPosition(selected.item) & Node.DOCUMENT_POSITION_FOLLOWING;
+    if (!selected || (!chosen && earlier)) select(entry);
+    updateEnlarge();
+    updateOutput();
+  };
+  image.onerror = () => {
+    URL.revokeObjectURL(url);
+    showError(entry, "이미지를 열 수 없어요. 파일이 손상됐는지 확인해 주세요.");
+    updateCount();
+  };
+  image.src = url;
+  cells.thumb.append(image);
+}
+
+function addFiles(files) {
+  $("resizeMessage").textContent = "";
+  for (const file of files) addFile(file);
+  updateCount();
+}
+
+// ---- 사이즈 변경, 용량 압축, 형식 변환 ----
+
+// 입력한 가로 크기. 비어 있으면 null(원본 크기 그대로), 쓸 수 없는 값이면 0
+function readWidth() {
+  if ($("width").value === "" && !$("width").validity.badInput) return null;
+  const width = Number($("width").value);
+  return Number.isInteger(width) && width >= 1 && width <= RULES.maxWidth ? width : 0;
+}
+
+function updateEnlarge() {
+  const width = readWidth();
+  const count = entries.filter(entry => width > entry.width).length;
+  $("enlarge").textContent = count ? `이미지 ${count}장은 ${entries.some(entry => entry.crop) ? "원본이나 자른 사진" : "원본"}이 더 작아서 크기를 그대로 둬요` : "";
+}
+
+// 고른 저장 형식. "원본 그대로"면 빈 글자
+function readOutput() {
+  return $("outputs").querySelector("input:checked").value;
+}
+
+// PNG로만 저장하면 막대를 끄고, 섞여 있으면 PNG에는 품질이 적용되지 않는다고 알린다
+function updateQuality() {
+  const output = readOutput();
+  const count = entries.filter(entry => RULES.noQuality.includes(output || entry.file.type)).length;
+  const only = output ? RULES.noQuality.includes(output) : count > 0 && count === entries.length;
+  $("quality").disabled = only;
+  $("qualityValue").textContent = only ? "꺼짐" : `${$("quality").value}%`;
+  const target = only ? "PNG는 품질을 조절할 수 없어요." : `PNG ${count}장에는 품질이 적용되지 않아요.`;
+  $("qualityHint").textContent = only || count ? `${target} PNG는 크기를 줄이거나 WebP로 바꿔야 용량이 줄어들어요` : "";
+  updatePending();
+}
+
+// 투명할 수 있는 이미지를 JPG로 바꾸는 경우인지
+function addsBackground(from, to) {
+  return to === "image/jpeg" && RULES.transparent.includes(from);
+}
+
+function updateOutput() {
+  const output = readOutput();
+  const types = new Set(entries.map(entry => entry.file.type).filter(type => addsBackground(type, output)));
+  const names = [...types].map(type => RULES.formats[type]).join(", ");
+  $("backgroundHint").textContent = names ? `${names}를 JPG로 바꾸면 투명한 부분에 흰색 배경이 추가돼요` : "";
+  updateQuality();
+}
+
+function updateWidth() {
+  $("resizeMessage").textContent = "";
+  for (const button of $("presets").children) {
+    button.setAttribute("aria-pressed", button.dataset.width === $("width").value);
+  }
+  updateEnlarge();
+  updatePending();
+}
+
+// 이 이미지에 실제로 쓰이는 설정을 한 줄로 적은 것. 품질이 쓰이지 않는 형식이면 품질은 빼고, 원본보다 큰 크기는 원본 크기로 본다
+function settingKey(entry, width, quality, output, crop = entry.crop) {
+  const type = output || entry.file.type;
+  const base = crop ? crop.w : entry.image.naturalWidth;
+  return [Math.min(width ?? base, base), RULES.noQuality.includes(type) ? "" : quality, type, crop ? frameKey(crop) : ""].join("/");
+}
+
+// 화면의 설정이 마지막으로 적용한 것(적용한 적이 없으면 처음 설정)과 다르면 알린다
+function updatePending() {
+  if ($("apply").disabled) return; // 적용하는 중에는 끝난 뒤에 확인한다
+  let changed = false;
+  for (const entry of entries) {
+    const now = settingKey(entry, readWidth(), Number($("quality").value), readOutput());
+    const different = now !== (entry.applied || settingKey(entry, null, RULES.quality.start, "", null));
+    if (different) changed = true;
+    if (entry.stale) entry.stale.hidden = !different;
+  }
+  $("pending").textContent = changed ? "바꾼 내용이 아직 적용되지 않았어요. [모두 적용하기]를 눌러 주세요" : "";
+}
+
+function saveFile(url, name) {
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name;
+  link.click();
+}
+
+// 결과가 만들어졌을 때만 넣는 다운로드 버튼
+function makeDownload(entry, name) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "download";
+  button.textContent = "다운로드";
+  button.title = name;
+  button.setAttribute("aria-label", `${name} 다운로드`);
+  button.onclick = () => saveFile(entry.resultUrl, name);
+  return button;
+}
+
+function clearResult(entry) {
+  if (entry.resultUrl) URL.revokeObjectURL(entry.resultUrl);
+  entry.resultUrl = "";
+  entry.resultImage = null;
+  entry.resultBlob = null;
+  entry.resultSize = 0;
+  entry.stale = null;
+  entry.download = null;
+  entry.cells.after.textContent = "-";
+  entry.cells.state.textContent = "";
+  entry.cells.save.textContent = "-";
+  entry.cells.save.classList.add("none");
+}
+
+// 언제나 원본 파일에서 새로 만든다. 세로는 비율대로 맞추고, 가로가 없으면 원본 크기 그대로 둔다
+function makeResult(file, width, quality, type) {
+  return new Promise((resolve, reject) => {
+    new Compressor(file, {
+      width,
+      quality: quality / 100,
+      mimeType: type,
+      strict: false, // 결과가 원본보다 커도 원본으로 되돌리지 않는다
+      convertTypes: [], // 큰 PNG를 JPG로 바꾸지 않는다
+      success: resolve,
+      error: reject,
+    });
+  });
+}
+
+function loadImage(url) {
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    image.onload = () => resolve(image);
+    image.onerror = reject;
+    image.src = url;
+  });
+}
+
+// 압축 전후 용량을 비교한 말. 1%도 차이 나지 않으면 그대로라고 본다. short는 목록에 짧게 적는 말
+function compareSize(before, after) {
+  const percent = Math.round((after / before - 1) * 100);
+  const less = Math.min(-percent, 99);
+  if (percent < 0) return { smaller: true, text: `${less}% 줄었어요`, short: `${less}% ↓` };
+  if (percent > 0) return { smaller: false, text: `${percent}% 늘었어요`, short: `${percent}% ↑` };
+  return { smaller: false, text: "거의 그대로예요", short: "그대로" };
+}
+
+// 예) 여름세일.png를 가로 1000 JPG로 바꾸면 여름세일_1000x523.jpg
+function resultName(name, image, type) {
+  const base = name.replace(/\.[^.]+$/, "") || name;
+  return `${base}_${image.naturalWidth}x${image.naturalHeight}.${RULES.formats[type].toLowerCase()}`;
+}
+
+// 진행 상황을 보여 주고, 다 끝나면 장수와 용량을 합해서 보여 준다. 실패한 이미지의 용량은 뺀다
+function updateTotal() {
+  const list = run ? run.entries.filter(entry => entries.includes(entry)) : [];
+  const finished = list.filter(entry => run.finished.has(entry));
+  if (!list.length) $("total").textContent = "";
+  else if (run.working) $("total").textContent = `${list.length}장 중 ${finished.length}장 처리 완료`;
+  else {
+    const success = finished.filter(entry => entry.resultUrl);
+    const failed = list.length - success.length;
+    let text = `${list.length}장 중 ${success.length}장 완료${failed ? `, ${failed}장 실패` : ""}`;
+    if (success.length) {
+      const before = success.reduce((sum, entry) => sum + entry.file.size, 0);
+      const after = success.reduce((sum, entry) => sum + entry.resultSize, 0);
+      text += `\n전체 용량 ${sizeText(before)} → ${sizeText(after)} (${compareSize(before, after).text})`;
+    }
+    $("total").textContent = text;
+  }
+  $("zip").hidden = !run || run.working || !list.some(entry => entry.resultUrl);
+  $("zipMessage").textContent = "";
+}
+
+// ---- ZIP으로 모두 받기 ----
+
+// 이름이 같으면 겹치는 파일 모두에 _01, _02를 붙인다. Windows처럼 대문자와 소문자는 같게 본다
+function numberNames(names) {
+  const key = name => name.normalize("NFC").toLowerCase();
+  const keys = names.map(key);
+  const used = new Set(keys);
+  const numbers = new Map();
+  return names.map((name, index) => {
+    const same = keys[index];
+    if (keys.indexOf(same) === keys.lastIndexOf(same)) return name;
+    const dot = name.lastIndexOf(".");
+    let number = numbers.get(same) || 0;
+    let numbered;
+    do {
+      number += 1;
+      numbered = `${name.slice(0, dot)}_${String(number).padStart(2, "0")}${name.slice(dot)}`;
+    } while (used.has(key(numbered)));
+    numbers.set(same, number);
+    used.add(key(numbered));
+    return numbered;
+  });
+}
+
+// 예) 이미지가공_20261231_4장.zip. 날짜는 [모두 적용하기]를 누른 날
+function zipName(date, count) {
+  const day = [date.getFullYear(), date.getMonth() + 1, date.getDate()].map(value => String(value).padStart(2, "0")).join("");
+  return `${RULES.zipName}_${day}_${count}장.zip`;
+}
+
+$("zip").onclick = async () => {
+  const current = run;
+  const list = current.entries.filter(entry => entries.includes(entry));
+  const success = list.filter(entry => entry.resultUrl).sort((a, b) => a.item.rowIndex - b.item.rowIndex);
+  const failed = list.length - success.length;
+  const names = numberNames(success.map(entry => entry.resultName));
+  const now = new Date();
+  // JSZip은 시각을 세계 표준시로 적어서, 압축을 풀었을 때 우리 시각으로 보이게 시차만큼 옮긴다
+  const date = new Date(now.getTime() - now.getTimezoneOffset() * 60000);
+  $("zip").disabled = true;
+  $("zip").textContent = "ZIP 만드는 중";
+  $("zipMessage").textContent = "";
+  let message = `${list.length}장 중 ${success.length}장 담았어요${failed ? `, 실패는 ${failed}장` : ""}`;
+  try {
+    const zip = new JSZip();
+    success.forEach((entry, index) => zip.file(names[index], entry.resultBlob, { date }));
+    const url = URL.createObjectURL(await zip.generateAsync({ type: "blob" }));
+    saveFile(url, zipName(current.date, success.length));
+    setTimeout(() => URL.revokeObjectURL(url), 60000); // 저장을 시작할 시간을 준 뒤에 비운다
+  } catch {
+    message = "ZIP을 만들지 못했어요. 사진 수를 줄여서 다시 해 보세요";
+  }
+  $("zip").disabled = false;
+  $("zip").textContent = "ZIP으로 모두 받기";
+  if (run === current && !$("zip").hidden) $("zipMessage").textContent = message; // 만드는 동안 새로 적용했거나 모두 지웠으면 알리지 않는다
+};
+
+async function applyEntry(entry, inputWidth, quality, output) {
+  const { crop, width: base } = entry; // 처리하는 동안 다시 잘라도 시작할 때의 것으로 끝까지 한다
+  const source = entry.cropBlob || entry.file; // 잘랐으면 자른 사진이 새 원본이 된다
+  const small = inputWidth > base; // 원본이 더 작으면 늘리지 않는다
+  const width = small ? base : inputWidth || base;
+  const from = entry.file.type;
+  const type = output || from;
+  let failText = "사진을 읽지 못했어요. 원본 파일을 옮기거나 지웠다면 다시 올려 주세요.";
+  let url = "";
+  let image = null;
+  let result = null;
+  try {
+    result = await makeResult(source, width === base ? undefined : width, quality, type);
+    if (result === source) { // 라이브러리는 그림을 만들지 못하면 원본을 그대로 돌려준다
+      failText = "사진이 너무 커서 처리하지 못했어요. 더 작은 사진으로 올려 주세요.";
+      throw new Error("그림을 만들지 못함");
+    }
+    failText = "결과를 만들지 못했어요. 다른 크기나 형식으로 다시 해 보세요.";
+    url = URL.createObjectURL(result);
+    image = await loadImage(url);
+    if (result.type !== type) {
+      failText = `이 브라우저는 ${RULES.formats[type]}로 저장하지 못해요. Chrome이나 Edge에서 열어 주세요.`;
+      throw new Error("원하는 형식이 아님");
+    }
+    if (image.naturalWidth !== width) throw new Error("원하는 크기가 아님");
+  } catch {
+    if (url) URL.revokeObjectURL(url);
+    url = "";
+  }
+  if (!entries.includes(entry)) { // 바꾸는 동안 지운 이미지
+    if (url) URL.revokeObjectURL(url);
+    return;
+  }
+  clearResult(entry);
+  entry.applied = settingKey(entry, inputWidth, quality, output, crop);
+  entry.failed = !url;
+  const { after, state, save } = entry.cells;
+  if (url) {
+    entry.resultUrl = url;
+    entry.resultImage = image;
+    entry.resultBlob = result;
+    entry.resultName = resultName(entry.file.name, image, type);
+    entry.resultSize = result.size;
+    entry.resultType = type;
+    const compared = compareSize(entry.file.size, result.size);
+    const change = document.createElement("b");
+    change.textContent = compared.short;
+    if (compared.smaller) change.className = "smaller";
+    fillSize(after, image, result.size).append(" ", change);
+    addNote(state, (small ? `${crop ? "자른 사진" : "원본"}이 작아 크기 유지` : "완료") + (crop ? ", 자름" : ""));
+    if (!compared.smaller) addNote(state, result.size > entry.file.size ? "원본보다 용량이 늘었어요" : "용량이 줄지 않았어요", "warn");
+    if (addsBackground(from, type)) addNote(state, "투명한 부분은 흰색 배경으로 채워져요", "warn");
+    entry.stale = addNote(state, "바꾸기 전 설정으로 만든 결과예요", "warn");
+    entry.stale.hidden = true;
+    entry.download = makeDownload(entry, entry.resultName);
+    save.replaceChildren(entry.download);
+    save.classList.remove("none");
+  } else {
+    addNote(state, `실패: ${failText}`, "error");
+  }
+  if (selected === entry) showSelected();
+}
+
+for (const { width, name } of RULES.widths) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.dataset.width = width;
+  button.textContent = `${width} (${name})`;
+  button.onclick = () => {
+    $("width").value = width;
+    updateWidth();
+  };
+  $("presets").append(button);
+}
+$("width").max = RULES.maxWidth;
+$("width").oninput = updateWidth;
+updateWidth();
+
+$("quality").min = RULES.quality.min;
+$("quality").max = RULES.quality.max;
+$("quality").value = RULES.quality.start;
+$("quality").oninput = updateQuality;
+
+for (const [type, name] of [["", "원본 그대로"], ...Object.entries(RULES.formats)]) {
+  const label = document.createElement("label");
+  const radio = document.createElement("input");
+  radio.type = "radio";
+  radio.name = "output";
+  radio.value = type;
+  radio.checked = !type;
+  radio.onchange = updateOutput;
+  label.append(radio, name);
+  $("outputs").append(label);
+}
+updateOutput();
+
+$("resize").onsubmit = async event => {
+  event.preventDefault();
+  if ($("apply").disabled) return;
+  const width = readWidth();
+  const quality = Number($("quality").value);
+  const output = readOutput();
+  if (width === 0) {
+    $("resizeMessage").textContent = `가로 크기는 1부터 ${RULES.maxWidth}까지의 숫자로 적어 주세요`;
+    return;
+  }
+  if (!entries.length) {
+    $("resizeMessage").textContent = "먼저 이미지를 올려 주세요";
+    return;
+  }
+  $("resizeMessage").textContent = "";
+  $("apply").disabled = true;
+  $("apply").textContent = "적용하는 중";
+  $("pending").textContent = "";
+  // 새 결과가 나올 때까지 전 결과를 받지 못하게 한다
+  for (const entry of entries) if (entry.download) entry.download.disabled = true;
+  run = { entries: [...entries], finished: new Set(), working: true, date: new Date() };
+  updateTotal();
+  for (const entry of run.entries) {
+    if (!entries.includes(entry)) continue; // 차례가 오기 전에 지운 이미지
+    await applyEntry(entry, width, quality, output);
+    run.finished.add(entry);
+    updateTotal();
+  }
+  run.working = false;
+  updateTotal();
+  $("apply").disabled = false;
+  $("apply").textContent = "모두 적용하기";
+  updatePending();
+};
+
+$("clear").onclick = () => {
+  const rows = [...$("list").rows];
+  if (!confirm(`목록의 이미지 ${rows.length}장을 모두 지울까요?\n결과와 자르기도 함께 사라져요. 내 컴퓨터의 원본 파일은 지워지지 않아요.`)) return;
+  chosen = false;
+  select(null); // 한 장씩 지울 때마다 다음 미리보기를 그리지 않게 먼저 비운다
+  for (const row of rows) row.querySelector(".remove").click();
+  $("pick").focus();
+};
+
+// 조금 내려왔을 때만 맨 위로 버튼을 보여 준다
+const updateTop = () => { $("top").hidden = window.scrollY < 100; };
+window.addEventListener("scroll", updateTop, { passive: true });
+window.addEventListener("resize", updateTop);
+$("top").onclick = () => {
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  window.scrollTo({ top: 0, behavior: still ? "auto" : "smooth" });
+};
+
+$("formats").textContent = formatNames;
+updateCount();
+
+$("pick").onclick = () => $("file").click();
+$("file").onchange = () => {
+  addFiles($("file").files);
+  $("file").value = ""; // 지운 이미지를 다시 고를 수 있게 비운다
+};
+
+const drop = $("drop");
+drop.ondragover = () => drop.classList.add("over");
+drop.ondragleave = event => {
+  if (!drop.contains(event.relatedTarget)) drop.classList.remove("over");
+};
+drop.ondrop = event => {
+  drop.classList.remove("over");
+  addFiles(event.dataTransfer.files);
+};
+// 자리 밖에 놓았을 때 브라우저가 그 파일을 열어 화면이 바뀌는 것을 막는다
+window.addEventListener("dragover", event => event.preventDefault());
+window.addEventListener("drop", event => event.preventDefault());
+</script>
+</body>
+</html>
